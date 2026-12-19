@@ -1,0 +1,21 @@
+name: build-spirv-tools
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build build-essential python3 git
+      - run: |
+          git clone --depth 1 https://github.com/KhronosGroup/SPIRV-Tools.git
+          cd SPIRV-Tools
+          python3 utils/git-sync-deps
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+            -DSPIRV_TOOLS_BUILD_STATIC=OFF -DSPIRV_WERROR=OFF -DSPIRV_SKIP_TESTS=ON .
+          ninja
+          mkdir -p out
+          find . -maxdepth 2 -name 'libSPIRV-Tools*.so*' -exec cp -av {} out/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libspirv-tools-arm64
+          path: SPIRV-Tools/out/
